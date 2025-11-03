@@ -1,0 +1,705 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String     @id @default(cuid())
+  // refId               String   
+  name                String?
+  email               String     @unique
+  emailVerified       DateTime?
+  image               String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  onboardingCompleted Boolean    @default(false)
+  userType            UserType?
+  accounts            Account[]
+  Company             Company?
+  JobSeeker           JobSeeker?
+  sessions            Session[]
+  stripeCustomerID    String? @unique
+
+  // Relations
+  matrimonyPosts MatrimonyPost[]
+  savedPosts     SavedPost[]
+}
+
+model Company {
+  id         String   @id @default(uuid())
+  name       String
+  location   String
+  about      String
+  logo       String
+  website    String
+  xAccount   String?
+  PraposalPost PraposalPost[]
+  JobPost    JobPost[]
+
+  userId     String   @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+model JobSeeker {
+  id        String   @id @default(uuid())
+  name      String
+  about     String
+  resume    String
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+enum UserType {
+  Company
+  JobSeeker
+}
+
+model JobPost {
+  id String @id @default(uuid())
+
+  jobTitle        String
+  employmentType  String
+  location        String
+  salaryFrom      Int
+  salaryTo        Int
+  jobDescription  String
+  listingDuration Int
+  benefits        String[]
+
+  status       JobPostStatus @default(ACTIVE)
+
+  company   Company @relation(fields: [companyId], references: [id])
+  companyId String
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+enum JobPostStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+}
+
+model Car {
+  id           Int     @id @default(autoincrement())
+  year         Int
+  make         String
+  title        String
+  model        String
+  price        Float
+  city         String
+  state        String
+  odometer     Int
+  transmission String
+  body         String
+  fuel_type    String
+  full_path    String
+  condition    String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model PraposalPost {
+  id String @id @default(uuid())
+
+  name         String
+  location     String
+  age          Int
+  height       Int
+  ethnicity    String
+  religion     String
+  gender       Gender
+  civilStatus  CivilStatus
+  profession   String
+
+  listingDuration Int
+  status          PostStatus @default(ACTIVE)
+
+  company   Company @relation(fields: [companyId], references: [id])
+  companyId String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum CivilStatus {
+  SINGLE
+  MARRIED
+  DIVORCED
+  WIDOWED
+}
+
+enum PostStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+}
+
+model MatrimonyPost {
+  id             String   @id @default(uuid())
+  refId          Int      @unique @default(autoincrement())
+  fullName       String?
+  gender         Gender
+  religion       String
+  ethnicity      String
+  caste          String?
+  age            Int
+  heightFeet     Int?         // ✅ store feet
+  heightInches   Int?         // ✅ store inches
+  occupation     String?       // ✅ New field
+  phone          String?  // ✅ keep only phone (optional)
+  civilStatus    String? 
+
+  district       String
+  description    String
+
+  isApproved     Boolean       @default(false)
+  paymentStatus  PaymentStatus @default(PENDING)
+  email          String?
+  isAnonymous    Boolean       @default(false)
+
+  userId         String
+  user           User          @relation(fields: [userId], references: [id])
+
+  savedByUsers   SavedPost[]
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELED
+}
+
+//
+// NEW MODEL: Saved Posts
+//
+model SavedPost {
+  id        String        @id @default(uuid())
+  userId    String
+  postId    String
+  createdAt DateTime      @default(now())
+
+  user      User          @relation(fields: [userId], references: [id])
+  matrimonyPost  MatrimonyPost @relation(fields: [postId], references: [id])
+
+  @@unique([userId, postId])
+}
+
+
+
+
+
+
+
+// // generator client {
+// //   provider = "prisma-client-js"
+// // }
+
+// // datasource db {
+// //   provider = "postgresql"
+// //   url      = env("DATABASE_URL")
+// // }
+
+// // model User {
+// //   id                  String     @id @default(cuid())
+// //   name                String?
+// //   email               String     @unique
+// //   emailVerified       DateTime?
+// //   image               String?
+// //   createdAt           DateTime   @default(now())
+// //   updatedAt           DateTime   @updatedAt
+// //   onboardingCompleted Boolean    @default(false)
+// //   userType            UserType?
+// //   accounts            Account[]
+// //   Company             Company?
+// //   JobSeeker           JobSeeker?
+// //   sessions            Session[]
+
+// //   stripeCustomerID String? @unique
+// // }
+
+// // model Company {
+// //   id        String   @id @default(uuid())
+// //   name      String
+// //   location  String
+// //   about     String
+// //   logo      String
+// //   website   String
+// //   xAccount  String?
+// //   PraposalPost  PraposalPost[]  // ← Add this
+// //   JobPost JobPost[]
+
+// //   userId    String   @unique
+// //   createdAt DateTime @default(now())
+// //   updatedAt DateTime @updatedAt
+// //   user      User     @relation(fields: [userId], references: [id])
+// // }
+
+// // model JobSeeker {
+// //   id        String   @id @default(uuid())
+// //   name      String
+// //   about     String
+// //   resume    String
+// //   userId    String   @unique
+// //   createdAt DateTime @default(now())
+// //   updatedAt DateTime @updatedAt
+// //   user      User     @relation(fields: [userId], references: [id])
+// // }
+
+// // model Account {
+// //   userId            String
+// //   type              String
+// //   provider          String
+// //   providerAccountId String
+// //   refresh_token     String?
+// //   access_token      String?
+// //   expires_at        Int?
+// //   token_type        String?
+// //   scope             String?
+// //   id_token          String?
+// //   session_state     String?
+// //   createdAt         DateTime @default(now())
+// //   updatedAt         DateTime @updatedAt
+// //   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+// //   @@id([provider, providerAccountId])
+// // }
+
+// // model Session {
+// //   sessionToken String   @unique
+// //   userId       String
+// //   expires      DateTime
+// //   createdAt    DateTime @default(now())
+// //   updatedAt    DateTime @updatedAt
+// //   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+// // }
+
+// // model VerificationToken {
+// //   identifier String
+// //   token      String
+// //   expires    DateTime
+
+// //   @@id([identifier, token])
+// // }
+
+// // enum UserType {
+// //   Company
+// //   JobSeeker
+// // }
+
+// // // model JobPost {
+// // //   id String @id @default(uuid())
+
+// // //   jobTitle        String
+// // //   employmentType  String
+// // //   location        String
+// // //   salaryFrom      Int
+// // //   salaryTo        Int
+// // //   jobDescription  String
+// // //   listingDuration Int
+// // //   benefits        String[]
+
+// // //   status       JobPostStatus @default(DRAFT)
+// // //   // applications Int           @default(0)
+
+// // //   company   Company @relation(fields: [companyId], references: [id])
+// // //   companyId String
+
+// // //   createdAt    DateTime       @default(now())
+// // //   updatedAt    DateTime       @updatedAt
+// // //   // SavedJobPost SavedJobPost[]
+// // // }
+
+// // // enum JobPostStatus {
+// // //   DRAFT
+// // //   ACTIVE
+// // //   EXPIRED
+// // // }
+
+
+// // model JobPost {
+// //   id String @id @default(uuid())
+
+// //   jobTitle        String
+// //   employmentType  String
+// //   location        String
+// //   salaryFrom      Int
+// //   salaryTo        Int
+// //   jobDescription  String
+// //   listingDuration Int
+// //   benefits        String[]
+
+// //   status       JobPostStatus @default(ACTIVE) //changed if you need pyemnts
+// //   // applications Int           @default(0)
+
+// //   company   Company @relation(fields: [companyId], references: [id])
+// //   companyId String
+
+// //   createdAt    DateTime       @default(now())
+// //   updatedAt    DateTime       @updatedAt
+// //   // SavedJobPost SavedJobPost[]
+// // }
+
+// // enum JobPostStatus {
+// //   DRAFT
+// //   ACTIVE
+// //   EXPIRED
+// // }
+
+// // model Car {
+// //   id           Int     @id @default(autoincrement())
+// //   year         Int
+// //   make         String
+// //   title        String
+// //   model        String
+// //   price        Float
+// //   city         String
+// //   state        String
+// //   odometer     Int
+// //   transmission String
+// //   body         String
+// //   fuel_type    String
+// //   full_path    String
+// //   condition    String
+// //   createdAt    DateTime @default(now())
+// //   updatedAt    DateTime @updatedAt
+// // }
+
+// // model PraposalPost {
+// //   id String @id @default(uuid())
+
+// //   name         String
+// //   location     String
+// //   age          Int
+// //   height       Int
+// //   ethnicity    String
+// //   religion     String
+// //   gender       Gender
+// //   civilStatus  CivilStatus
+// //   profession   String
+
+// //   listingDuration Int
+// //   status          PostStatus @default(ACTIVE)
+
+// //   company   Company @relation(fields: [companyId], references: [id])
+// //   companyId String
+
+// //   createdAt DateTime @default(now())
+// //   updatedAt DateTime @updatedAt
+// // }
+
+// // enum Gender {
+// //   MALE
+// //   FEMALE
+// //   OTHER
+// // }
+
+// // enum CivilStatus {
+// //   SINGLE
+// //   MARRIED
+// //   DIVORCED
+// //   WIDOWED
+// // }
+
+// // enum PostStatus {
+// //   DRAFT
+// //   ACTIVE
+// //   EXPIRED
+// // }
+
+
+// generator client {
+//   provider = "prisma-client-js"
+// }
+
+// datasource db {
+//   provider = "postgresql"
+//   url      = env("DATABASE_URL")
+// }
+
+// model User {
+//   id                  String     @id @default(cuid())
+//   name                String?
+//   email               String     @unique
+//   emailVerified       DateTime?
+//   image               String?
+//   createdAt           DateTime   @default(now())
+//   updatedAt           DateTime   @updatedAt
+//   onboardingCompleted Boolean    @default(false)
+//   userType            UserType?
+//   accounts            Account[]
+//   Company             Company?
+//   JobSeeker           JobSeeker?
+//   sessions            Session[]
+
+//   stripeCustomerID String? @unique
+
+//   // Relations
+//   matrimonyPosts MatrimonyPost[]
+// }
+
+// model Company {
+//   id        String   @id @default(uuid())
+//   name      String
+//   location  String
+//   about     String
+//   logo      String
+//   website   String
+//   xAccount  String?
+//   PraposalPost  PraposalPost[]
+//   JobPost JobPost[]
+
+//   userId    String   @unique
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+//   user      User     @relation(fields: [userId], references: [id])
+// }
+
+// model JobSeeker {
+//   id        String   @id @default(uuid())
+//   name      String
+//   about     String
+//   resume    String
+//   userId    String   @unique
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+//   user      User     @relation(fields: [userId], references: [id])
+// }
+
+// model Account {
+//   userId            String
+//   type              String
+//   provider          String
+//   providerAccountId String
+//   refresh_token     String?
+//   access_token      String?
+//   expires_at        Int?
+//   token_type        String?
+//   scope             String?
+//   id_token          String?
+//   session_state     String?
+//   createdAt         DateTime @default(now())
+//   updatedAt         DateTime @updatedAt
+//   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+//   @@id([provider, providerAccountId])
+// }
+
+// model Session {
+//   sessionToken String   @unique
+//   userId       String
+//   expires      DateTime
+//   createdAt    DateTime @default(now())
+//   updatedAt    DateTime @updatedAt
+//   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+// }
+
+// model VerificationToken {
+//   identifier String
+//   token      String
+//   expires    DateTime
+
+//   @@id([identifier, token])
+// }
+
+// enum UserType {
+//   Company
+//   JobSeeker
+// }
+
+// model JobPost {
+//   id String @id @default(uuid())
+
+//   jobTitle        String
+//   employmentType  String
+//   location        String
+//   salaryFrom      Int
+//   salaryTo        Int
+//   jobDescription  String
+//   listingDuration Int
+//   benefits        String[]
+
+//   status       JobPostStatus @default(ACTIVE)
+
+//   company   Company @relation(fields: [companyId], references: [id])
+//   companyId String
+
+//   createdAt    DateTime       @default(now())
+//   updatedAt    DateTime       @updatedAt
+// }
+
+// enum JobPostStatus {
+//   DRAFT
+//   ACTIVE
+//   EXPIRED
+// }
+
+// model Car {
+//   id           Int     @id @default(autoincrement())
+//   year         Int
+//   make         String
+//   title        String
+//   model        String
+//   price        Float
+//   city         String
+//   state        String
+//   odometer     Int
+//   transmission String
+//   body         String
+//   fuel_type    String
+//   full_path    String
+//   condition    String
+//   createdAt    DateTime @default(now())
+//   updatedAt    DateTime @updatedAt
+// }
+
+// model PraposalPost {
+//   id String @id @default(uuid())
+
+//   name         String
+//   location     String
+//   age          Int
+//   height       Int
+//   ethnicity    String
+//   religion     String
+//   gender       Gender
+//   civilStatus  CivilStatus
+//   profession   String
+
+//   listingDuration Int
+//   status          PostStatus @default(ACTIVE)
+
+//   company   Company @relation(fields: [companyId], references: [id])
+//   companyId String
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// enum Gender {
+//   MALE
+//   FEMALE
+//   OTHER
+// }
+
+// enum CivilStatus {
+//   SINGLE
+//   MARRIED
+//   DIVORCED
+//   WIDOWED
+// }
+
+// enum PostStatus {
+//   DRAFT
+//   ACTIVE
+//   EXPIRED
+// }
+
+// //
+// // NEW MODEL: Matrimony Posts
+// //
+// model MatrimonyPost {
+//   id             String   @id @default(uuid())
+
+//   fullName       String?       // Optional: full name
+//   gender         Gender        // ස්ත්‍රී / පුරුෂ
+//   religion       String        // ආගම
+//   ethnicity      String        // ජාතිය
+//   caste          String?       // කුලය (optional)
+//   age            Int           // වයස
+//   district       String        // දිස්ත්‍රික්කය
+//   description    String        // Long biography-style description
+
+//   isApproved     Boolean       @default(false)             // Post approved status
+//   paymentStatus  PaymentStatus @default(PENDING)           // Payment status
+//   email          String?                                   // Optional: duplicate for convenience
+
+//   userId         String
+//   user           User          @relation(fields: [userId], references: [id])
+
+//   createdAt      DateTime @default(now())
+//   updatedAt      DateTime @updatedAt
+
+//   // SavedPost SavedPost[] 
+// }
+
+// enum PaymentStatus {
+//   PENDING
+//   PAID
+//   FAILED
+//   CANCELED
+// }
+
+
+// // model SavedPost{
+// //   id String @id @default(uuid())
+  
+
+// // }
+
+// model SavedPost {
+//   id        String       @id @default(uuid())
+//   userId    String
+//   postId    String
+//   createdAt DateTime     @default(now())
+
+//   user      User         @relation(fields: [userId], references: [id]) 
+//   post      MatrimonyPost @relation(fields: [postId], references: [id])
+
+//   @@unique([userId, postId])
+// }
